@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Check, ChevronRight, MapPin, QrCode, Sparkles, Users } from 'lucide-react'
+import { Check, ChevronRight, HardDrive, MapPin, QrCode, Sparkles, Users } from 'lucide-react'
 import hotpot from '@/assets/hotpot.jpg'
 import { Button } from '@/components/ui/button'
 
@@ -10,9 +10,9 @@ const tableOptions = [
   { code: 'D03', areaKey: 'bind.area.window', seats: 6 },
 ]
 
-interface HomeViewProps { onBind: (table: string) => void }
+interface HomeViewProps { onBind: (table: string) => void; onMigrator: () => void }
 
-export function HomeView({ onBind }: HomeViewProps) {
+export function HomeView({ onBind, onMigrator }: HomeViewProps) {
   const { t } = useTranslation()
   return (
     <main className="relative min-h-screen overflow-hidden bg-rice-100 paper-noise">
@@ -59,6 +59,14 @@ export function HomeView({ onBind }: HomeViewProps) {
             ))}
           </div>
           <Button onClick={() => onBind('A08')} className="mt-4 w-full"><MapPin size={17} />{t('bind.quick_enter')}</Button>
+          <button onClick={() => onMigrator()} className="mt-3 flex w-full items-center gap-3 rounded-2xl border border-charcoal-900/10 bg-rice-100 p-4 text-left transition hover:border-chili-500 hover:shadow-card">
+            <span className="rounded-xl bg-white p-3 text-chili-500 shadow-sm"><HardDrive size={18} /></span>
+            <div className="min-w-0 flex-1">
+              <p className="font-bold text-charcoal-900">{t('migrator.entry_title')}</p>
+              <p className="text-sm text-charcoal-500">{t('migrator.entry_desc')}</p>
+            </div>
+            <ChevronRight size={17} className="text-charcoal-500" />
+          </button>
         </section>
       </div>
     </main>

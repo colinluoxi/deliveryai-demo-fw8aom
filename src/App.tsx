@@ -8,6 +8,7 @@ import { CartPanel } from '@/components/CartPanel'
 import { CheckoutView } from '@/components/CheckoutView'
 import { DemoConsole } from '@/components/DemoConsole'
 import { MenuView } from '@/components/MenuView'
+import { MigrationEstimatorView } from '@/components/MigrationEstimatorView'
 import { OrderView } from '@/components/OrderView'
 import { ServiceSheet } from '@/components/ServiceSheet'
 import { TopBar } from '@/components/TopBar'
@@ -38,9 +39,14 @@ function createInitialState(): AppState {
   }
 
   // 深链接：直接以 #/welcome 等地址打开时，先绑定示例桌台再进入对应视图；
-  // home 无需桌台，其余流程视图（welcome/menu/order/checkout）需要桌台上下文。
-  if (requestedView && requestedView !== 'home') {
+  // home 和 migrator 无需桌台，其余流程视图（welcome/menu/order/checkout）需要桌台上下文。
+  if (requestedView && requestedView !== 'home' && requestedView !== 'migrator') {
     return { ...initialState, table: 'A08', view: requestedView }
+  }
+
+  // migrator 深链接：无需桌台，直接进入估算器视图
+  if (requestedView === 'migrator') {
+    return { ...initialState, view: 'migrator' }
   }
 
   return initialState
@@ -57,7 +63,7 @@ export default function App() {
   const waitingServices = state.services.filter((service) => service.status === 'waiting').length
 
   // 视图 ↔ URL hash 双向同步；未绑定桌台时只有 home 可达，其余地址回落到 home
-  const canView = useCallback((view: ViewName) => view === 'home' || !!state.table, [state.table])
+  const canView = useCallback((view: ViewName) => view === 'home' || view === 'migrator' || !!state.table, [state.table])
   const navigate = useCallback((view: ViewName) => dispatch({ type: 'SET_VIEW', view }), [])
   useViewRoute(state.view, { onNavigate: navigate, canView })
 
@@ -86,12 +92,16 @@ export default function App() {
     dispatch({ type: 'SET_MESSAGE', message: elderly ? '已切换为常规模式' : '已切换为老人模式' })
   }
 
-  if (state.view === 'home' || !state.table) {
-    return <HomeView onBind={(table) => dispatch({ type: 'BIND_TABLE', table })} />
+  if (state.view === 'home' || (state.view !== 'migrator' && !state.table)) {
+    return <HomeView onBind={(table) => dispatch({ type: 'BIND_TABLE', table })} onMigrator={() => dispatch({ type: 'SET_VIEW', view: 'migrator' })} />
   }
 
   if (state.view === 'welcome') {
     return <WelcomeView table={state.table!} onEnter={() => dispatch({ type: 'SET_VIEW', view: 'menu' })} />
+  }
+
+  if (state.view === 'migrator') {
+    return <MigrationEstimatorView onBack={() => dispatch({ type: 'SET_VIEW', view: 'home' })} />
   }
 
   return (
