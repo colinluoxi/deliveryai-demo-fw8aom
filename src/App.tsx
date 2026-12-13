@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useReducer, useState } from 'react'
 import i18next from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { ClipboardList, ConciergeBell, LayoutDashboard, Menu as MenuIcon, ShoppingBasket } from 'lucide-react'
@@ -9,6 +9,8 @@ import { CheckoutView } from '@/components/CheckoutView'
 import { DemoConsole } from '@/components/DemoConsole'
 import { MenuView } from '@/components/MenuView'
 import { MigrationEstimatorView } from '@/components/MigrationEstimatorView'
+
+const JianpuApp = lazy(() => import('@/components/jianpu/JianpuApp').then(m => ({ default: m.JianpuApp })))
 import { OrderView } from '@/components/OrderView'
 import { ServiceSheet } from '@/components/ServiceSheet'
 import { TopBar } from '@/components/TopBar'
@@ -39,14 +41,19 @@ function createInitialState(): AppState {
   }
 
   // 深链接：直接以 #/welcome 等地址打开时，先绑定示例桌台再进入对应视图；
-  // home 和 migrator 无需桌台，其余流程视图（welcome/menu/order/checkout）需要桌台上下文。
-  if (requestedView && requestedView !== 'home' && requestedView !== 'migrator') {
+  // home、migrator、jianpu 无需桌台，其余流程视图（welcome/menu/order/checkout）需要桌台上下文。
+  if (requestedView && requestedView !== 'home' && requestedView !== 'migrator' && requestedView !== 'jianpu') {
     return { ...initialState, table: 'A08', view: requestedView }
   }
 
   // migrator 深链接：无需桌台，直接进入估算器视图
   if (requestedView === 'migrator') {
     return { ...initialState, view: 'migrator' }
+  }
+
+  // jianpu 深链接：无需桌台，直接进入简谱学习视图
+  if (requestedView === 'jianpu') {
+    return { ...initialState, view: 'jianpu' }
   }
 
   return initialState
@@ -63,7 +70,7 @@ export default function App() {
   const waitingServices = state.services.filter((service) => service.status === 'waiting').length
 
   // 视图 ↔ URL hash 双向同步；未绑定桌台时只有 home 可达，其余地址回落到 home
-  const canView = useCallback((view: ViewName) => view === 'home' || view === 'migrator' || !!state.table, [state.table])
+  const canView = useCallback((view: ViewName) => view === 'home' || view === 'migrator' || view === 'jianpu' || !!state.table, [state.table])
   const navigate = useCallback((view: ViewName) => dispatch({ type: 'SET_VIEW', view }), [])
   useViewRoute(state.view, { onNavigate: navigate, canView })
 
@@ -92,8 +99,8 @@ export default function App() {
     dispatch({ type: 'SET_MESSAGE', message: elderly ? '已切换为常规模式' : '已切换为老人模式' })
   }
 
-  if (state.view === 'home' || (state.view !== 'migrator' && !state.table)) {
-    return <HomeView onBind={(table) => dispatch({ type: 'BIND_TABLE', table })} onMigrator={() => dispatch({ type: 'SET_VIEW', view: 'migrator' })} />
+  if (state.view === 'home' || (state.view !== 'migrator' && state.view !== 'jianpu' && !state.table)) {
+    return <HomeView onBind={(table) => dispatch({ type: 'BIND_TABLE', table })} onMigrator={() => dispatch({ type: 'SET_VIEW', view: 'migrator' })} onJianpu={() => dispatch({ type: 'SET_VIEW', view: 'jianpu' })} />
   }
 
   if (state.view === 'welcome') {
@@ -102,6 +109,14 @@ export default function App() {
 
   if (state.view === 'migrator') {
     return <MigrationEstimatorView onBack={() => dispatch({ type: 'SET_VIEW', view: 'home' })} />
+  }
+
+  if (state.view === 'jianpu') {
+    return (
+      <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-rice-100 text-charcoal-500">Loading…</div>}>
+        <JianpuApp onBack={() => dispatch({ type: 'SET_VIEW', view: 'home' })} />
+      </Suspense>
+    )
   }
 
   return (

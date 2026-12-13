@@ -1,5 +1,5 @@
 export type OrderStage = 'submitted' | 'accepted' | 'cooking' | 'served'
-export type ViewName = 'home' | 'welcome' | 'menu' | 'order' | 'checkout' | 'migrator'
+export type ViewName = 'home' | 'welcome' | 'menu' | 'order' | 'checkout' | 'migrator' | 'jianpu'
 
 export interface Product {
   id: string
@@ -67,3 +67,62 @@ export type AppAction =
   | { type: 'PAY' }
   | { type: 'RESET' }
   | { type: 'SET_MESSAGE'; message: string }
+
+// ===== 简谱学习模块领域类型 =====
+
+/** 简谱数字：1-7 基本音，0 休止符 */
+export type JianpuNum = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7'
+/** 八度：1 高音点 / 0 中音 / -1 低音点 */
+export type Octave = -1 | 0 | 1
+/** 难度三级 */
+export type JianpuLevel = 'beginner' | 'primary' | 'advanced'
+/** 练习模块标识 */
+export type JianpuModule = 'sight-reading' | 'ear-training' | 'rhythm'
+/** 简谱模块内子页面 */
+export type JianpuPage = 'home' | 'basics' | 'sight-reading' | 'ear-training' | 'rhythm' | 'progress'
+
+/** 单个简谱符号 */
+export interface JianpuNoteData {
+  num: JianpuNum
+  octave: Octave
+  underline: 0 | 1 | 2
+  dot: boolean
+}
+
+/** 练习题（三模块共用） */
+export interface JianpuQuestion {
+  id: string
+  kind: 'name' | 'duration' | 'ear' | 'rhythm'
+  prompt: string
+  note?: JianpuNoteData
+  notes?: JianpuNoteData[]
+  audioKey?: string
+  rhythmBeats?: number[]
+  options: string[]
+  answer: string
+  explanation: string
+}
+
+/** 练习运行态 */
+export interface PracticeSession {
+  module: JianpuModule
+  level: JianpuLevel
+  questions: JianpuQuestion[]
+  current: number
+  phase: 'select_difficulty' | 'practicing' | 'showing_feedback' | 'showing_result'
+  selected: string | null
+  correctCount: number
+  startedAt: number
+  earPlaysLeft?: number
+}
+
+/** 持久化成绩记录 */
+export interface PracticeRecord {
+  module: JianpuModule
+  level: JianpuLevel
+  correct: number
+  total: number
+  accuracy: number
+  durationSec: number
+  finishedAt: string
+}

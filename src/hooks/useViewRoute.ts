@@ -4,11 +4,15 @@ import type { ViewName } from '@/types'
 // 主流程视图与 URL hash 的一一映射：home → welcome → menu → order → checkout。
 // 用 hash 路由（而非 History 路由）以兼容 Vite base './' 与 GitHub Pages 子路径部署：
 // hash 不会发往服务器，静态托管只需返回 index.html，dist 直接 file:// 打开也能路由。
-const VIEWS: ViewName[] = ['home', 'welcome', 'menu', 'order', 'checkout', 'migrator']
+const VIEWS: ViewName[] = ['home', 'welcome', 'menu', 'order', 'checkout', 'migrator', 'jianpu']
 
 export const viewToHash = (view: ViewName) => `#/${view}`
 
 export const hashToView = (hash: string): ViewName | null => {
+  // jianpu 模块使用两级路由（#/jianpu/<sub>），前缀匹配归一到 'jianpu'
+  if (hash === '#/jianpu' || hash.startsWith('#/jianpu/')) {
+    return 'jianpu'
+  }
   const name = hash.replace(/^#\/?/, '')
   return (VIEWS as string[]).includes(name) ? (name as ViewName) : null
 }
@@ -30,10 +34,19 @@ interface UseViewRouteOptions {
  * 保持当前视图与 URL hash 双向同步：
  * - 视图变化时写入 `#/<view>`，使 home/welcome/menu/order/checkout 拥有各自的地址并生成历史记录。
  * - 监听 `hashchange`，响应浏览器前进/后退与手动改地址；非法或不可达的地址会被纠正。
+ * - jianpu 模块的子路径（#/jianpu/<sub>）由模块内 useJianpuHashRoute 管理双向同步，
+ *   此处仅负责将 #/jianpu* 前缀归一为 'jianpu' 顶级视图。
  */
 export function useViewRoute(view: ViewName, { onNavigate, canView }: UseViewRouteOptions) {
   // 视图 → hash
   useEffect(() => {
+    // jianpu 模块的 hash 由模块内 useJianpuHashRoute 管理，此处不覆写
+    if (view === 'jianpu') {
+      if (!hashToView(window.location.hash)) {
+        window.history.replaceState(null, '', '#/jianpu')
+      }
+      return
+    }
     const target = viewToHash(view)
     if (window.location.hash === target) return
     if (hashToView(window.location.hash)) {
