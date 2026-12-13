@@ -107,7 +107,7 @@ export default function App() {
   return (
     <div className="min-h-screen bg-rice-100 paper-noise">
       <TopBar
-        table={state.table}
+        table={state.table!}
         view={state.view}
         serviceCount={waitingServices}
         language={i18n.language}
@@ -153,7 +153,7 @@ export default function App() {
       <ServiceSheet open={serviceOpen} requests={state.services} onOpenChange={setServiceOpen} onCall={(service) => dispatch({ type: 'CALL_SERVICE', service })} />
       <DemoConsole
         open={consoleOpen}
-        table={state.table}
+        table={state.table!}
         stage={state.orderStage}
         soldOut={state.soldOut}
         services={state.services}
